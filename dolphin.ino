@@ -22,9 +22,15 @@
 
 // --- Acquisition configuration ---------------------------------------------
 #ifndef INJECT_SERIAL
-#define INJECT_SERIAL 1                     // 1 = take waveforms from serial instead of the ADC
+#define INJECT_SERIAL 0                     // 1 = take waveforms from serial instead of the ADC
 #endif
 #define SERIAL_BAUD     115200
+#ifndef LED_BUILTIN
+#define LED_BUILTIN     2                   // typical ESP32 DevKit; set to your board's LED pin
+#endif
+#define LED_PIN         LED_BUILTIN
+#define LED_ON          HIGH                // use LOW for active-low LEDs
+#define LED_OFF         (LED_ON == HIGH ? LOW : HIGH)
 #define ADC_CHANNEL     ADC_CHANNEL_6       // GPIO34 (ADC1_CH6)
 
 static constexpr size_t   N_SAMPLES      = 2048;     // per capture; power of two
@@ -487,7 +493,13 @@ static void sig_print_signatures(const std::vector<SigSignature>& sigs) {
 // ===========================================================================
 // Main: acquire, then analyse, forever
 // ===========================================================================
+static void set_led(bool on) {
+    digitalWrite(LED_PIN, on ? LED_ON : LED_OFF);
+}
+
 void setup() {
+    pinMode(LED_PIN, OUTPUT);
+    set_led(false);
     Serial.begin(SERIAL_BAUD);
 #if INJECT_SERIAL
     Serial.setRxBufferSize(4096);
@@ -504,12 +516,14 @@ void loop() {
 #if INJECT_SERIAL
     Serial.println("READY");
     if (!receive_frame(volts, n, fs)) {
+        set_led(false);
         Serial.println("ERR bad frame");
         return;
     }
 #else
     const uint32_t t0 = micros();
     if (!acquire(volts, n)) {
+        set_led(false);
         Serial.println("Acquisition failed");
         delay(1000);
         return;
@@ -521,6 +535,8 @@ void loop() {
     const uint32_t t1 = micros();
     const bool ok = sig_analyze(volts, n, fs, sigs);
     const uint32_t dt = micros() - t1;
+
+    set_led(ok && !sigs.empty());  // reflects this round only: on if a signature was found
 
     if (!ok) {
         Serial.println("Analysis failed: out of memory");
