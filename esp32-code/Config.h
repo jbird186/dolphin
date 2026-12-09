@@ -44,7 +44,7 @@ static constexpr uint32_t INJECT_POLL_DELAY_MS   = 1;     // wait between polls 
 static constexpr float AUDIBLE_MIN_HZ = 20.0f;
 static constexpr float AUDIBLE_MAX_HZ = 20000.0f;
 static const size_t    ZERO_PAD       = 4;          // zero-padding factor (power of two)
-static constexpr float SIGNATURE_MIN_DBV = -55.0f;  // min mean dBV of A, B, B-A, B+A (inclusive)
+static constexpr float SIGNATURE_MIN_DBV = -45.0f;  // min mean dBV of A, B, B-A, B+A (inclusive)
 static constexpr float MIN_AMPLITUDE_V = 1e-12f;    // floor applied before log10 (-240 dBV)
 static constexpr int   SIG_POINT_COUNT = 4;         // points per signature: A, B, B-A, B+A
 
